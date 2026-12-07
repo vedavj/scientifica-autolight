@@ -9,6 +9,8 @@
 
 float timeOut = MAX_DISTANCE * 60; 
 int soundVelocity = 340; // define sound speed=340m/s
+int carCount = 0;
+
 bool startSensorStatus;
 bool endSensorStatus;
 bool isNightTime;
@@ -54,6 +56,7 @@ void loop() {
          if (isNightTime == true){
            Serial.print("Start light \n");
            turnOnLights();
+          carCount =carCount+1;
          }        
      }
   }
@@ -67,9 +70,15 @@ void loop() {
   if(endSensorValue > 0 && endSensorValue < 15)  {
      if(endSensorStatus == false) {
          endSensorStatus =  true;
-         Serial.print("Stop light \n");
-         turnOffLights();
-     }
+         
+         if (carCount >0){
+             carCount =carCount-1;
+         }
+         if( carCount <= 0){
+             Serial.print("Stop light \n");
+             turnOffLights();
+         }
+     }  
   }
   else  {
      if(endSensorStatus == true)  { 
