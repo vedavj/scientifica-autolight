@@ -5,6 +5,8 @@
 #define lightsPin 11
 #define invertedLightsPin 12 // Use this Pin for low-level trigger relay
 #define MAX_DISTANCE 200 // Maximum sensor distance is rated at 400-500cm.
+#define  multiCarPin 6   // To enable multiple car feature, connect this pin to GND
+
 // define the timeOut according to the maximum range. timeOut= 2*MAX_DISTANCE /100 /340 *1000000 = MAX_DISTANCE*58.8
 
 float timeOut = MAX_DISTANCE * 60; 
@@ -14,6 +16,7 @@ int carCount = 0;
 bool startSensorStatus;
 bool endSensorStatus;
 bool isNightTime;
+bool isMultiCarEnabled;
 
 void setup() {
   pinMode(trigPinStart,OUTPUT);// set trigPin to output mode
@@ -23,6 +26,8 @@ void setup() {
   pinMode( lightsPin ,OUTPUT);
   pinMode(invertedLightsPin ,OUTPUT);  
   pinMode(LED_BUILTIN, OUTPUT); // Pin 13 is the build in LED of Arduino
+  pinMode(multiCarPin, INPUT_PULLUP);
+    
 
   //Tun all lights pins off
   turnOffLights();
@@ -30,6 +35,7 @@ void setup() {
   startSensorStatus = false;
   endSensorStatus = false;
   isNightTime= true;
+  isMultiCarEnabled = false;
   Serial.begin(9600);    // Open serial monitor at 9600 baud to see ping results.
 }
 
@@ -39,6 +45,8 @@ void loop() {
   float endSensorValue;
 
   delay(50); // Wait 50ms between pings (about 20 pings/sec). 29ms should be the shortest delay between pings.
+ 
+  isMultiCarEnabled = (digitalRead( multiCarPin) == LOW);
 
   //Read photosensor
   convertValue = analogRead(A0); 
@@ -50,13 +58,15 @@ void loop() {
   }
 
   startSensorValue = getSonar(trigPinStart, echoPinStart);
-  if(startSensorValue > 0 && startSensorValue < 15) {
+  if(startSensorValue > 0 && startSensorValue < 20) {
      if(startSensorStatus == false) {
          startSensorStatus =  true;
          if (isNightTime == true){
-           Serial.print("Start light \n");
            turnOnLights();
           carCount =carCount+1;
+          Serial.print("Start light. Car count is: ");
+          Serial.print(carCount);
+          Serial.print("\n\n");
          }        
      }
   }
@@ -67,18 +77,30 @@ void loop() {
   }
 
   endSensorValue = getSonar(trigPinEnd, echoPinEnd);
-  if(endSensorValue > 0 && endSensorValue < 15)  {
+  if(endSensorValue > 0 && endSensorValue < 20)  {
      if(endSensorStatus == false) {
          endSensorStatus =  true;
-         
+
          if (carCount >0){
              carCount =carCount-1;
          }
-         if( carCount <= 0){
-             Serial.print("Stop light \n");
-             turnOffLights();
+       
+         if ( isMultiCarEnabled == true){
+           if( carCount <= 0){
+               Serial.print("Stop light \n");
+               turnOffLights();
+            }
          }
-     }  
+         else{
+            Serial.print("Stop light \n");
+            turnOffLights();
+            carCount = 0;        
+         }
+
+        Serial.print("Second Sensor detected. Car count is: ");
+        Serial.print(carCount);
+        Serial.print("\n\n");     
+     }    
   }
   else  {
      if(endSensorStatus == true)  { 
